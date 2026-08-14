@@ -1,0 +1,156 @@
+{
+  "tesserae_compat": "1.x",
+  "name": "Flight Status",
+  "version": "0.1.0",
+  "kind": "widget",
+  "description": "Track one flight end to end: scheduled and actual departure, estimated and actual arrival, gate, terminal and a live progress bar between the two airports. Set a flight number (QF1, BA15, UAL100) and it follows that flight automatically. Data from FlightAware AeroAPI; needs your own API key.",
+  "icon": "ph-airplane-in-flight",
+  "supports": { "sizes": ["xs", "sm", "md", "lg"] },
+  "requires": ["network:aeroapi.flightaware.com", "settings:plugin"],
+  "render": { "needs_network": false },
+  "settings": [
+    {
+      "name": "aeroapi_key",
+      "type": "string",
+      "label": "FlightAware AeroAPI key",
+      "help": "FlightAware → AeroAPI → My Keys. The Personal tier is enough for one panel. Read-only.",
+      "secret": true,
+      "default": ""
+    }
+  ],
+  "cell_options": [
+    {
+      "name": "flight",
+      "type": "string",
+      "label": "Flight number",
+      "help": "The only setting you need. IATA or ICAO — QF1, BA15, UAL100, AF447.",
+      "placeholder": "QF1",
+      "default": ""
+    },
+    {
+      "name": "leg",
+      "type": "select",
+      "label": "Which departure",
+      "help": "A flight number repeats daily. Auto follows the one in the air, else the next to leave.",
+      "default": "auto",
+      "choices": [
+        { "value": "auto", "label": "Auto — airborne, else next" },
+        { "value": "next", "label": "Next scheduled departure" },
+        { "value": "live", "label": "Only when airborne" },
+        { "value": "last", "label": "Most recent completed" }
+      ]
+    },
+    {
+      "name": "date",
+      "type": "string",
+      "label": "Pin to a date (optional)",
+      "help": "YYYY-MM-DD, the local departure date at the origin airport. Leave empty to follow the flight automatically.",
+      "placeholder": "2026-08-16",
+      "default": ""
+    },
+    {
+      "name": "tz",
+      "type": "select",
+      "label": "Show times in",
+      "default": "airport",
+      "choices": [
+        { "value": "airport", "label": "Each airport's local time" },
+        { "value": "device", "label": "This device's time zone" },
+        { "value": "utc", "label": "UTC" }
+      ]
+    },
+    {
+      "name": "clock24",
+      "type": "boolean",
+      "label": "24-hour clock",
+      "default": true
+    },
+    {
+      "name": "show_icons",
+      "type": "boolean",
+      "label": "Use icons",
+      "help": "Adds a status icon to the header and marks each time and detail with its own symbol. Turn off for a pure typographic board.",
+      "default": true
+    },
+    {
+      "name": "show_details",
+      "type": "boolean",
+      "label": "Show gate, terminal, aircraft and baggage",
+      "default": true
+    },
+    {
+      "name": "refresh_min",
+      "type": "select",
+      "label": "Refresh",
+      "help": "Each refresh is one AeroAPI call. Every 5 minutes is about 290 calls a day.",
+      "default": "5",
+      "choices": [
+        { "value": "2", "label": "Every 2 min" },
+        { "value": "5", "label": "Every 5 min" },
+        { "value": "15", "label": "Every 15 min" },
+        { "value": "60", "label": "Hourly" }
+      ]
+    }
+  ],
+  "fragments": [
+    { "id": "full", "label": "Flight board", "w": 400, "h": 240, "icon": "ph-airplane-in-flight" },
+    { "id": "strip", "label": "Status strip", "w": 300, "h": 90, "icon": "ph-airplane-takeoff" }
+  ],
+  "data_schema": {
+    "fields": [
+      { "name": "ident", "type": "str", "label": "Flight" },
+      { "name": "status", "type": "str", "label": "Status" },
+      { "name": "progress", "type": "num", "label": "Progress (%)" },
+      { "name": "origin_code", "type": "str", "label": "Origin (IATA)" },
+      { "name": "dest_code", "type": "str", "label": "Destination (IATA)" },
+      { "name": "dep_time", "type": "str", "label": "Departure (best known)" },
+      { "name": "arr_time", "type": "str", "label": "Arrival (best known)" },
+      { "name": "dep_delay_min", "type": "num", "label": "Departure delay (min)" },
+      { "name": "arr_delay_min", "type": "num", "label": "Arrival delay (min)" },
+      { "name": "aircraft", "type": "str", "label": "Aircraft type" }
+    ],
+    "sample": {
+      "ident": "QF1",
+      "operator": "Qantas",
+      "aircraft": "A388",
+      "registration": "VH-OQL",
+      "status": "En Route / On Time",
+      "state": "enroute",
+      "progress": 50,
+      "cancelled": false,
+      "diverted": false,
+      "origin": {
+        "code": "SIN", "name": "Singapore Changi", "city": "Singapore",
+        "tz": "Asia/Singapore", "gate": "24", "terminal": "1"
+      },
+      "destination": {
+        "code": "LHR", "name": "London Heathrow", "city": "London",
+        "tz": "Europe/London", "gate": "D46", "terminal": "1", "baggage": ""
+      },
+      "dep": {
+        "scheduled": "2026-08-14T04:45:00Z",
+        "estimated": "2026-08-14T04:45:00Z",
+        "actual": "2026-08-14T04:45:00Z",
+        "off": "2026-08-14T05:11:06Z"
+      },
+      "arr": {
+        "scheduled": "2026-08-14T13:15:00Z",
+        "estimated": "2026-08-14T12:30:00Z",
+        "actual": null,
+        "on": null
+      },
+      "origin_code": "SIN",
+      "dest_code": "LHR",
+      "dep_time": "2026-08-14T04:45:00Z",
+      "arr_time": "2026-08-14T12:30:00Z",
+      "dep_delay_min": 0,
+      "arr_delay_min": -45,
+      "distance_km": 10877,
+      "ete_min": 835,
+      "tz_mode": "airport",
+      "clock24": true,
+      "show_details": true,
+      "fetched_at": 1786700000
+    }
+  }
+}
